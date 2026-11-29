@@ -1,0 +1,21 @@
+{
+  "sources": [
+    {"source_id":"station-id","samples":[3,-2,0]},
+    {"source_id":"guest-id","samples":[-4,5,1]}
+  ],
+  "program": {"program_id":"evening","source_ids":["station-id","guest-id"],"limit":10},
+  "people": ["A","B"],
+  "ports": ["mic_a","backup_a","line_b","spare"],
+  "routes": [
+    {"port":"mic_a","person":"A","gain":1},
+    {"port":"backup_a","person":"A","gain":1},
+    {"port":"line_b","person":"B","gain":1}
+  ],
+  "inputs": {
+    "opening":{"mic_a":4,"line_b":5},
+    "signed":{"mic_a":8,"line_b":-9},
+    "three_routes":{"mic_a":8,"backup_a":7,"line_b":9},
+    "quieter_line":{"mic_a":8,"backup_a":7,"line_b":6},
+    "opposing_routes":{"mic_a":16,"backup_a":-9,"line_b":-2}
+  }
+}
