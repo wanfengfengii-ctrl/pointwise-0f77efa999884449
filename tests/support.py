@@ -83,8 +83,12 @@ class RadioSession:
         self.directory.cleanup()
 
     def start_director(self):
-        server = build_director_server(self.director_db, self.monitor_db, self.monitor_server.url, port=0)
+        server = build_director_server(self.director_db, self.monitor_db, self.monitor_url, port=0)
         self.director_server = _RunningServer(server)
+
+    @property
+    def monitor_url(self):
+        return f'http://127.0.0.1:{self.monitor_port}'
 
     def stop_director(self):
         if self.director_server is not None:

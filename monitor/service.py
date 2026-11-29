@@ -7,6 +7,8 @@ from monitor.intake import accept_public_frame, create_intake_schema, register_o
 from monitor.receipts import create_receipt_schema, find_receipt
 from monitor.seats import create_seat_schema, seed_ordinary_seats
 from monitor.store import monitor_read_snapshot, monitor_write
+from monitor.trials import (
+    accept_offer, choose_tier, create_trial_schema, read_trial)
 from radio_http import BusinessError, JsonHandler, STATION_ORIGIN, identifier, path_beat
 
 
@@ -15,6 +17,7 @@ def initialize_monitor(database):
         create_intake_schema(db)
         create_seat_schema(db)
         create_receipt_schema(db)
+        create_trial_schema(db)
         register_origin(db, STATION_ORIGIN)
         seed_ordinary_seats(db)
 
@@ -42,6 +45,23 @@ class MonitorHandler(JsonHandler):
                 if receipt is None:
                     raise BusinessError(404, 'unknown_claim', request_id=request_id)
                 return 200, asdict(receipt)
+            case 'PUT', ['monitor', 'gain-trials', trial_id]:
+                trial_id = identifier(trial_id, 'trial_id')
+                payload = self.read_object()
+                with monitor_write(self.server.database) as db:
+                    accept_offer(db, trial_id, payload)
+                return 200, {'trial_id': trial_id, 'status': 'accepted'}
+            case 'POST', ['gain-trials', trial_id, 'choose']:
+                trial_id = identifier(trial_id, 'trial_id')
+                data = self.read_object()
+                with monitor_write(self.server.database) as db:
+                    decision = choose_tier(
+                        db, trial_id, data.get('request_id'), data.get('choice'))
+                return 200, decision
+            case 'GET', ['gain-trials', trial_id]:
+                trial_id = identifier(trial_id, 'trial_id')
+                with monitor_read_snapshot(self.server.database) as db:
+                    return 200, read_trial(db, trial_id)
         raise BusinessError(404, 'unknown_endpoint')
 
 

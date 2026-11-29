@@ -57,3 +57,19 @@ python3 -B -m air.transfer --db director.sqlite3 --monitor-url http://127.0.0.1:
 `POST /claims` 接收 `{"request_id":"monday-host-1","seat":"host","show":"monday","beat":1}`。接纳拍可离线领取。首次成功保存本地 `receipt_id`、`sequence`、请求、席号、样值和原公播出处。同号同参原样复领，同号异参返回冲突。待收返回 `202` 和 `status: pending`，可用原号续办。`GET /claims/{request_id}` 按原号查首执，无新增交付。
 
 HTTP `400` 表示非法请求或无有效输入，`404` 表示未知资源，`409` 表示不可覆盖的业务冲突或错误拍序，`202` 表示待收或待办，`503` 表示依赖服务或库暂不可用。导播收到无法核对的实收确认时返回 `502`。异件预送冲突或失答后，可按冻结原拍重新发起预送。已经签存的报告和交付首执可按原号查回。
+
+## 两拍增益试音
+
+导播以刚播完的原拍为参考登记一次试音，指定一个已接通的端口及甲乙两档整数增益。返回冻结的 `revision`、`first_beat`、`last_beat` 和 `reference`；`reference` 含原拍首执及按该拍输入与走线算出的 `sample_a`、`sample_b`。
+
+| 服务 | 请求 | 结果 |
+| --- | --- | --- |
+| 导播 | `POST /gain-trials` | 登记试音，返回冻结信息。同号同参复领，改参返回 `409`。 |
+| 导播 | `POST /gain-trials/{id}/offer` | 下发到返听台并实收；返回 `accepted` 回执。 |
+| 导播 | `POST /gain-trials/{id}/withdraw` | 撤成，返回 `{"kind":"withdraw","choice":"a"}`。 |
+| 返听 | `POST /gain-trials/{id}/choose` | 按 `request_id` 与 `choice` 选定一档。 |
+| 两端 | `GET /gain-trials/{id}` | 查冻结信息与本端 `decision`；导播端另有 `common_beats`。 |
+
+撤试截止以下发为准：下发回执一经保存即不可撤成，返听台此后仍可选定一档，即使实收回执曾丢失。未下发时撤成即甲档，此后下发与选档都返回 `409`。未知试音号返回 `404`。待核返回 `202`。
+
+窗内两拍以当拍相同的实际输入与走线分别计算两档，只替换指定端口的增益，未参与端口不增加贡献。限幅后同值照播，并在查单登记为 `common_beats`；异值且未核实时待核，返回 `202`，不写首执、不推进。核实后按定档补播未播拍，已播原件不变。窗外按普通走线播出。
